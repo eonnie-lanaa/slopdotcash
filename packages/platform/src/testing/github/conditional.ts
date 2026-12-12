@@ -12,6 +12,15 @@ export interface ConditionalGitHub {
   readonly reads: ReadonlyArray<ConditionalRead>;
 }
 
+const httpDate = /^(?:[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT|[A-Z][a-z]+, \d{2}-[A-Z][a-z]{2}-\d{2} \d{2}:\d{2}:\d{2} GMT|[A-Z][a-z]{2} [A-Z][a-z]{2} [ \d]\d \d{2}:\d{2}:\d{2} \d{4})$/u;
+
+function notModifiedSince(sentDate: string | null, lastModified: string): boolean {
+  if (sentDate === null || !httpDate.test(sentDate) || !httpDate.test(lastModified)) return false;
+  const sent = Date.parse(sentDate);
+  const modified = Date.parse(lastModified);
+  return Number.isFinite(sent) && Number.isFinite(modified) && sent >= modified;
+}
+
 /** @throws {never} */
 export function conditionalGitHub(fetch: typeof globalThis.fetch, lastModified: string): ConditionalGitHub {
   const reads: ConditionalRead[] = [];
@@ -33,7 +42,7 @@ export function conditionalGitHub(fetch: typeof globalThis.fetch, lastModified: 
       const body = await answer.arrayBuffer();
       const content = createHash("sha256").update(new Uint8Array(body)).digest("hex");
       const etag = `"${createHash("sha256").update(`${request.headers.get("authorization") ?? ""}\n${request.url}\n${content}`).digest("hex")}"`;
-      const unchanged = sentTag === etag || (sentTag === null && sentDate === lastModified && (served.get(page) ?? content) === content);
+      const unchanged = sentTag === etag || (sentTag === null && notModifiedSince(sentDate, lastModified) && (served.get(page) ?? content) === content);
       served.set(page, content);
       reads.push({ page, status: unchanged ? 304 : 200, validator });
       if (unchanged) return new Response(null, { status: 304, headers: { etag, "last-modified": lastModified } });
