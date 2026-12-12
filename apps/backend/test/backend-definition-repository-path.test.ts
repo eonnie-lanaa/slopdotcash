@@ -74,6 +74,13 @@ it('rejects a repository alias that traverses with a dot segment (spec/backend/p
   }
 });
 
+it('rejects a repository alias whose owner is not a GitHub login or whose name is overlong (spec/backend/projects.md, "Creation and stored-application publication record a paused revision 1")', () => {
+  for (const alias of ["bad_owner/tool", "-bad/tool", "bad--owner/tool", `${"a".repeat(40)}/tool`, `owner/${"a".repeat(101)}`]) {
+    expect(definitionProblem(projectWithAlias(alias), {})).toMatch(/invalid/);
+  }
+  expect(definitionProblem(projectWithAlias("good-owner/.github"), {})).toBeUndefined();
+});
+
 it('rejects all_prs closureScope when automaticClosure is not true (spec/backend/closureConsent.md, "The new form starts unchecked and an existing form reflects only its exact saved setting")', () => {
   expect(definitionProblem({ ...projectWithAlias(undefined), slopbot: { automaticClosure: false, closureScope: "all_prs" } }, {})).toMatch(/requires automaticClosure/);
   expect(definitionProblem({ ...projectWithAlias(undefined), slopbot: { closureScope: "all_prs" } }, {})).toMatch(/requires automaticClosure/);
