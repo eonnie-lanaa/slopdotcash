@@ -362,7 +362,9 @@ import { seededGithub, slopbotFake } from fakes
     const labelled = issue(["Help Wanted", " In Progress "], [])
     const epic = issue(["help wanted", "security-review"], [], "[Epic] Rework the census")
     const assigned = { ...issue(["help wanted"], [claimComment("C5", "CLAIMING: taking this", "OWNER", day)]), assignees: [contributor] }
-    const decisions = [fresh, lapsed, outsider, fenced, labelled, epic, assigned].map((item) => decide(censusItem(item, now)))
+    const colonSecurity = issue(["help wanted", "security: critical"], [])
+    const slashSecurity = issue(["help wanted", "area/security"], [])
+    const decisions = [fresh, lapsed, outsider, fenced, labelled, epic, assigned, colonSecurity, slashSecurity].map((item) => decide(censusItem(item, now)))
     try Effect.try(() => assert.deepStrictEqual({ decisions, fresh: claimDecision(fresh, now), labelled: claimDecision(labelled, now), assigned: claimDecision(assigned, now) }, {
       decisions: [
         { status: "Excluded", reasons: ["Claimed"] },
@@ -372,6 +374,8 @@ import { seededGithub, slopbotFake } from fakes
         { status: "Excluded", reasons: ["Claimed"] },
         { status: "Excluded", reasons: ["Untriaged", "SecurityLabel", "Epic"] },
         { status: "Excluded", reasons: ["Assigned", "Claimed"] },
+        { status: "Excluded", reasons: ["SecurityLabel"] },
+        { status: "Excluded", reasons: ["SecurityLabel"] },
       ],
       fresh: { source: "CommentClaim", comment: 0 },
       labelled: { source: "LabelClaim", comment: -1 },
