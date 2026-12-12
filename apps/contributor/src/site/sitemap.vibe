@@ -54,6 +54,8 @@ effect function sitemapProjects(location: string) {
       throw refused(`Project ${project.id} reward amounts are not minor units`)
     }
   }
+  const slugs = registry.projects.map((project) => project.slug)
+  if (new Set(slugs).size !== slugs.length) throw refused("the registry snapshot repeats a project slug")
   return [...registry.projects].sort(registryOrder).map((project) => ({
     slug: project.slug,
     view: {
