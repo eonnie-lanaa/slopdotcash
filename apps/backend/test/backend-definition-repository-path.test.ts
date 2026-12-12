@@ -74,6 +74,12 @@ it('rejects a repository alias that traverses with a dot segment (spec/backend/p
   }
 });
 
+it('rejects a steward login with a double hyphen (spec/backend/projects.md, "Creation and stored-application publication record a paused revision 1")', () => {
+  const project = projectWithAlias(undefined);
+  const steward = { ...project.steward, github: { ...project.steward.github, login: "member--51", profileUrl: "https://github.com/member--51" } };
+  expect(definitionProblem({ ...project, steward }, {})).toMatch(/invalid/);
+});
+
 it('rejects all_prs closureScope when automaticClosure is not true (spec/backend/closureConsent.md, "The new form starts unchecked and an existing form reflects only its exact saved setting")', () => {
   expect(definitionProblem({ ...projectWithAlias(undefined), slopbot: { automaticClosure: false, closureScope: "all_prs" } }, {})).toMatch(/requires automaticClosure/);
   expect(definitionProblem({ ...projectWithAlias(undefined), slopbot: { closureScope: "all_prs" } }, {})).toMatch(/requires automaticClosure/);

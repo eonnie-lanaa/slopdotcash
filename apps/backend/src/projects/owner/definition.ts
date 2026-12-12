@@ -55,7 +55,7 @@ const projectIdPattern = /^[a-z0-9](?:[a-z0-9-]{0,41}[a-z0-9])?$/u;
 const repositoryPathPattern = /^(?!\.{1,2}\/)[A-Za-z0-9_.-]+\/(?!\.{1,2}$)[A-Za-z0-9_.-]+$/u;
 const revisionPattern = /^[a-z0-9][a-z0-9._-]*$/u;
 const nodeIdPattern = /^[A-Za-z0-9_=-]+$/u;
-const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/u;
+const loginPattern = /^[A-Za-z0-9](?:-(?=[A-Za-z0-9])|[A-Za-z0-9]){0,38}$/u;
 const cyclePattern = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
 const maxProjectIdLength = 43;
 const hourMs = 3_600_000;

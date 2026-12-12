@@ -82,6 +82,10 @@ layer(Layer.merge(Backend, webCrypto), { excludeTestServices: true, timeout: "24
       headers: { cookie: employer.cookie },
     }))
 
+    const doubleHyphenIntroRefused = shown(try area.request("/api/v1/recruiting/introductions", {
+      json: { targetLogin: "alice--dev", company: "Acme", roleTitle: "Staff Engineer", message: "We loved your TypeScript work on Slop." },
+      headers: { cookie: employer.cookie },
+    }))
     const aliceEnabled = try area.request("/api/v1/recruiting/opt-in", {
       json: { optedIn: true, languages: ["TypeScript", "Rust"], projects: ["slop", "vibestack"], note: "Interested in formal tools" },
       headers: { cookie: alice.cookie },
@@ -187,6 +191,7 @@ layer(Layer.merge(Backend, webCrypto), { excludeTestServices: true, timeout: "24
       initialDirCount: (initialDir.members as ReadonlyArray<unknown>).length,
       initialProfileOptedIn: initialProfile.optedIn,
       introBeforeOptIn,
+      doubleHyphenIntroRefused,
       aliceEnabledStatus: aliceEnabled.status,
       bobEnabledStatus: bobEnabled.status,
       allDirLogins: (allDir.members as ReadonlyArray<Body>).map((entry) => entry.login).sort(),
@@ -233,6 +238,7 @@ layer(Layer.merge(Backend, webCrypto), { excludeTestServices: true, timeout: "24
       initialDirCount: 0,
       initialProfileOptedIn: false,
       introBeforeOptIn: [404, "recruiting_not_opted_in"],
+      doubleHyphenIntroRefused: [400, "invalid_request"],
       aliceEnabledStatus: 200,
       bobEnabledStatus: 200,
       allDirLogins: ["alice-dev", "bob-dev"],

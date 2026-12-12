@@ -47,7 +47,7 @@ export type Presented =
   | { readonly kind: "wallet" }
 
 const numericId = /^\d+$/u
-const githubLogin = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/u
+const githubLogin = /^[A-Za-z0-9](?:-(?=[A-Za-z0-9])|[A-Za-z0-9]){0,38}$/u
 const nodeIdShape = /^[A-Za-z0-9_=-]{4,256}$/u
 const assertionShape = /^slop_assert_v1_[A-Za-z0-9_-]{40,128}$/u
 const cursorShape = /^[A-Za-z0-9_=-]{4,256}$/u
