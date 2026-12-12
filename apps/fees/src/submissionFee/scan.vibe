@@ -103,12 +103,17 @@ effect function finalizedPage(network: NetworkConfig, chain: SubmissionFeeChain,
 
 effect function confirmedWindow(network: NetworkConfig, chain: SubmissionFeeChain, start: number, confirmed: number) {
   const found: DepositedEvent[] = []
+  const seen = new Set<number>()
   let from = start
   for (let pages = 0; pages < confirmedPagesPerRun && from <= confirmed; pages += 1) {
     const to = Math.min(from + network.scanPageBlocks - 1, confirmed)
     for (const event of try chain.events(from, to)) {
       if (event.blockNumber < from || event.blockNumber > to) throw refused("Event outside its page")
-      if (event.kind === "deposited") found.push(event)
+      if (event.kind === "deposited") {
+        if (seen.has(event.depositId)) throw refused("Deposit id repeated in the confirmed window")
+        seen.add(event.depositId)
+        found.push(event)
+      }
     }
     from = to + 1
   }
@@ -116,9 +121,9 @@ effect function confirmedWindow(network: NetworkConfig, chain: SubmissionFeeChai
   if (through < start) return 0
   const statements: Statement[] = [...(try depositWrites(try withTimes(network.network, chain, found), null))]
   if (through === confirmed) {
-    const seen = found.map((event) => event.depositId)
-    statements.push(...(try goneWrites({ kind: "Missing", network: network.network, fromBlock: start, toBlock: through, seen })))
-    statements.push(removeMissing(network.network, start, through, seen))
+    const present = [...seen]
+    statements.push(...(try goneWrites({ kind: "Missing", network: network.network, fromBlock: start, toBlock: through, seen: present })))
+    statements.push(removeMissing(network.network, start, through, present))
   }
   if (statements.length > 0) try (try D1).batch([...statements, ...standingWrites(network.network)])
   return found.length

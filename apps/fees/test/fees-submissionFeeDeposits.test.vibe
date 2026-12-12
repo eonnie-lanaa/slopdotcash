@@ -491,4 +491,32 @@ layer(Started, { excludeTestServices: true, timeout: "240 seconds" })((it) => {
       reclaimedNeverJudged: false,
     }))
   })
+
+  it.effect('A confirmed window naming one deposit twice records nothing from it (spec/fees/submissionFeeDeposits.md, "A deposit is recorded once confirmed and final once finalized, and a reorganised one stops paying")', () => effect {
+    const { ledger } = try World
+    try ask(7, 7)
+    deposit(ledger, { id: 13n, item: item(7), token: usdg, amount: 2_000_000n, keptTo: wallet, block: 90 })
+    ledger.deposits = [...ledger.deposits, { id: 13n, item: item(7), token: usdg, amount: 1_000_000n, keptTo: wallet, block: 90 }]
+    heads(ledger, 93, 88)
+    const refusedRun = try Effect.flip(runOnce())
+    const afterRefusal = try seen()
+    ledger.deposits = ledger.deposits.filter((each) => !(each.id === 13n && each.amount === 1_000_000n))
+    const accepted = try runOnce()
+    const after = try seen()
+    try Effect.try(() => assert.deepStrictEqual({
+      refused: [refusedRun._tag, "issue" in refusedRun ? refusedRun.issue : undefined],
+      recordedOnRefusal: afterRefusal.deposits.find((row) => row.deposit_id === 13),
+      paidOnRefusal: afterRefusal.paid.find((row) => row.key === "pull:7"),
+      accepted: [accepted.scanned.recorded, accepted.judged],
+      deposit: after.deposits.find((row) => row.deposit_id === 13),
+      pull: after.paid.find((row) => row.key === "pull:7"),
+    }, {
+      refused: ["SubmissionFeeRefused", "Deposit id repeated in the confirmed window"],
+      recordedOnRefusal: undefined,
+      paidOnRefusal: { key: "pull:7", paid_deposit_id: null, outcome: null },
+      accepted: [1, { judged: 1, paid: 1 }],
+      deposit: { deposit_id: 13, accepted: 1, reject_reason: null, state: "open", final: 0, amount: "2000000" },
+      pull: { key: "pull:7", paid_deposit_id: 13, outcome: null },
+    }))
+  })
 })
