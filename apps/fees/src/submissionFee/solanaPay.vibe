@@ -197,7 +197,7 @@ effect function prepareTx(deployment: SolanaFeeDeployment, reads: ReadCounter, w
   const msg = buildSolanaMessage(wallet, bh.value.blockhash, instructions)
   if (msg === undefined) return { kind: "refused" as const, message: "Could not assemble Solana transaction message." }
   const feeReply = try rpcCall(deployment, reads, "getFeeForMessage", [base64Encode(msg), { commitment: "finalized" }], FeeReply)
-  if (feeReply.value === null || !Number.isSafeInteger(feeReply.value) || feeReply.value < 0) return { kind: "refused" as const, message: "Could not read Solana transaction fee." }
+  if (feeReply.value === null || !Number.isSafeInteger(feeReply.value) || feeReply.value <= 0) return { kind: "refused" as const, message: "Could not read Solana transaction fee." }
   const unsigned = buildUnsignedTransaction(msg, 1)
   const sim = try rpcCall(deployment, reads, "simulateTransaction", [base64Encode(unsigned), { sigVerify: false, commitment: "finalized", encoding: "base64" }], SimulateReply)
   if (sim.value.err !== null && sim.value.err !== undefined) return { kind: "refused" as const, message: "Solana transaction simulation failed." }

@@ -282,6 +282,8 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "180 seconds" })((it) =
     const check = try postSolana({ step: "check", repositoryId: 5150, pullNumber: 1, wallet: payer, nonce: "1", blockhash: ledger.blockhash, transactionId: checkSig }, { RPC_URL_SUBMISSION_FEE_SOLANA: server.url })
     ledger.feeLamports = -1
     const negativeFee = try postSolana({ step: "review", repositoryId: 5150, pullNumber: 1, wallet: payer, nonce: "2" }, { RPC_URL_SUBMISSION_FEE_SOLANA: server.url })
+    ledger.feeLamports = 0
+    const zeroFee = try postSolana({ step: "review", repositoryId: 5150, pullNumber: 1, wallet: payer, nonce: "4" }, { RPC_URL_SUBMISSION_FEE_SOLANA: server.url })
     ledger.feeLamports = 5_000
     ledger.lastValidBlockHeight = 0
     const zeroHeight = try postSolana({ step: "review", repositoryId: 5150, pullNumber: 1, wallet: payer, nonce: "3" }, { RPC_URL_SUBMISSION_FEE_SOLANA: server.url })
@@ -295,6 +297,7 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "180 seconds" })((it) =
         alreadyPaid: [alreadyPaid.status, typeof alreadyPaid.body === "object" && alreadyPaid.body !== null && "error" in alreadyPaid.body ? (alreadyPaid.body as { readonly error: string }).error : null],
         review: [review.status, reviewPlan?.amount, reviewPlan?.wallet, reviewPlan?.nonce],
         check: [check.status, check.body],
+        zeroFee: [zeroFee.status, typeof zeroFee.body === "object" && zeroFee.body !== null && "error" in zeroFee.body ? (zeroFee.body as { readonly error: string }).error : null],
         negativeFee: [negativeFee.status, typeof negativeFee.body === "object" && negativeFee.body !== null && "error" in negativeFee.body ? (negativeFee.body as { readonly error: string }).error : null],
         zeroHeight: [zeroHeight.status, typeof zeroHeight.body === "object" && zeroHeight.body !== null && "error" in zeroHeight.body ? (zeroHeight.body as { readonly error: string }).error : null],
       },
@@ -305,6 +308,7 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "180 seconds" })((it) =
         alreadyPaid: [422, "fee_already_paid"],
         review: [200, "2000000", payer, "1"],
         check: [200, { status: "finalized" }],
+        zeroFee: [422, "fee_action_rejected"],
         negativeFee: [422, "fee_action_rejected"],
         zeroHeight: [422, "fee_action_rejected"],
       },
