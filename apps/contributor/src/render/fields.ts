@@ -25,7 +25,7 @@ export const usageAdapters = { codex: "codex", "claude-code": "claude", "grok-bu
 export const publicSiteOrigin = "https://slop.cash";
 
 const projectIdPattern = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/u;
-const repositoryIdPattern = /^[A-Za-z0-9](?:-(?=[A-Za-z0-9])|[A-Za-z0-9]){0,38}\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u;
+const repositoryIdPattern = /^[A-Za-z0-9_.-]{1,39}\/(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u;
 const digestPattern = /^[0-9a-f]{64}$/u;
 const forbiddenBranchCharacters = /[~^:?*[\\]/u;
 
