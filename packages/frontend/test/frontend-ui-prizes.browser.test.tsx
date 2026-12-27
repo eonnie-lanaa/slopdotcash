@@ -93,7 +93,7 @@ interface StepBody {
   readonly batch?: number;
 }
 
-function fakeBackend(state: { account?: Account; pots: PrizePot[]; registrations?: Array<Registration | Promise<Registration>>; registered?: Partial<PrizePot>; attestation?: PrizeAttestation | PrizeSolanaAttestation; picksList?: PrizePicksList; picksListStatus?: number; standings?: PrizeStandings; projects?: ReadonlyArray<object>; pools?: Readonly<Record<string, ReadonlyArray<PrizePot>>>; step?: (body: StepBody) => PrizeSolanaStep }) {
+function fakeBackend(state: { account?: Account; pots: PrizePot[]; registrations?: Array<Registration | Promise<Registration>>; registered?: Partial<PrizePot>; attestation?: PrizeAttestation | PrizeSolanaAttestation; picksList?: PrizePicksList; picksListStatus?: number; picksListGate?: Promise<void>; standings?: PrizeStandings; projects?: ReadonlyArray<object>; pools?: Readonly<Record<string, ReadonlyArray<PrizePot>>>; step?: (body: StepBody) => PrizeSolanaStep }) {
   const posted: Posted[] = [];
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
@@ -111,7 +111,10 @@ function fakeBackend(state: { account?: Account; pots: PrizePot[]; registrations
     const attestation = /^\/api\/v1\/prizes\/([^/]+)\/attestation\/[a-z-]+$/u.exec(path);
     if (attestation) return state.attestation === undefined ? json(404, { error: "prize_attestation_unavailable", message: "No signed list yet." }) : json(200, state.attestation);
     if (/^\/api\/v1\/prizes\/[^/]+\/standings$/u.test(path)) return json(200, state.standings ?? { view: "live", standings: [], backstopAt: now + 97 * day });
-    if (/^\/api\/v1\/prizes\/[^/]+\/picks\/\d+$/u.test(path)) return state.picksListStatus !== undefined ? json(state.picksListStatus, { error: "unavailable", message: "Try again." }) : state.picksList === undefined ? json(404, { error: "not_found", message: "No list." }) : json(200, state.picksList);
+    if (/^\/api\/v1\/prizes\/[^/]+\/picks\/\d+$/u.test(path)) {
+      await state.picksListGate;
+      return state.picksListStatus !== undefined ? json(state.picksListStatus, { error: "unavailable", message: "Try again." }) : state.picksList === undefined ? json(404, { error: "not_found", message: "No list." }) : json(200, state.picksList);
+    }
     if (/^\/api\/v1\/prizes\/[^/]+\/solana\/step$/u.test(path)) return state.step === undefined ? json(409, { error: "prizes_not_open", message: "Prize pots are not open on this network yet." }) : json(200, state.step(body as StepBody));
     const match = /^\/api\/v1\/prizes\/([^/]+)(?:\/(vault|picks))?$/u.exec(path);
     const pot = state.pots.find((entry) => entry.id === match?.[1]);
@@ -513,6 +516,23 @@ describe("Sponsor picks name their source", () => {
     backend.state.picksList = { listId: "pl_1", batch: 1, status: "signed", picks: [{ login: "lin", actorId: "77", amount: "50000000", reason }] };
     backend.state.attestation = { kind: "picks", sequence: 1, chunks: [[{ actorId: "77", gross: "50000000", sourceDigest: `0x${"22".repeat(32)}`, reason }]], total: "50000000", count: 1, attestation: `0x${"33".repeat(65)}` };
     await userEvent.click(button("Retry"));
+    await expect.element(button("Commit picks in wallet")).toBeVisible();
+    expect(backend.posted).toEqual([]);
+  });
+
+  it("the picks form is held while the earlier list is still being checked", async () => {
+    const picks = potOf({ rule: "picks", windowEnd: now - day, chain: { readAt: now, freeBalance: "100000000", totalDeposited: "100000000", funded: true, frozen: false, picksBatches: 0 } });
+    const reason = "First working proof of lemma 4.";
+    const checked = Promise.withResolvers<void>();
+    const backend = fakeBackend({ account: sponsor, pots: [picks], picksList: { listId: "pl_1", batch: 1, status: "signed", picks: [{ login: "lin", actorId: "77", amount: "50000000", reason }] }, attestation: { kind: "picks", sequence: 1, chunks: [[{ actorId: "77", gross: "50000000", sourceDigest: `0x${"22".repeat(32)}`, reason }]], total: "50000000", count: 1, attestation: `0x${"33".repeat(65)}` }, picksListGate: checked.promise });
+    try {
+      await openPot(backend);
+      await expect.element(text("Checking for your earlier picks list.")).toBeVisible();
+      expect(page.getByRole("button", { name: "Submit picks" }).elements()).toHaveLength(0);
+      expect(page.getByRole("textbox", { name: "GitHub login 1", exact: true }).elements()).toHaveLength(0);
+    } finally {
+      checked.resolve();
+    }
     await expect.element(button("Commit picks in wallet")).toBeVisible();
     expect(backend.posted).toEqual([]);
   });

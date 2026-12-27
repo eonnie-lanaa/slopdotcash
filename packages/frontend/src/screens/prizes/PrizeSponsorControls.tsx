@@ -152,6 +152,7 @@ function PicksFormBody(props: Controls & { readonly onRetry: () => void }) {
     </section>
   );
   if (submitted !== undefined) return <SignatureWait key={submitted.attempt} {...props} batch={submitted.batch} onDone={() => setSubmitted(undefined)} form={form} />;
+  if (batch !== undefined && existing.status === "running") return <p role="status">Checking for your earlier picks list.</p>;
   if (existing.status === "failed") return <Alert variant="destructive" action={<Button variant="secondary" onClick={onRetry}>Retry</Button>}>Your earlier picks list could not be checked.</Alert>;
   if (followed && batch !== undefined && existing.status === "done" && existing.value) return <SignatureWait key="existing" {...props} batch={batch} onDone={() => setFollowed(false)} form={form} />;
   return form();
