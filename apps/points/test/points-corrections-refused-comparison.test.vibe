@@ -2,6 +2,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { systemGit } from "@repo/platform/git"
+import { github } from "@repo/platform/github"
 import { outboundVia } from "@repo/platform/http"
 import type { CollectedTarget } from "../src/census/projects.vibe"
 import { commitLineLoader } from "../src/collect/merged/commits.vibe"
@@ -44,11 +45,11 @@ effect function same(actual: unknown, expected: unknown) {
 }
 
 effect function read(range: Range, clones: string) {
-  const github = refusedGithub({ range, refuse: true })
-  provide Layer.mergeAll(Layer.provide(graphqlClient({ token: Redacted.make("token"), sleep: () => Effect.void, onBudgetWait: () => Effect.void }), outboundVia(github.fetcher)), systemGit, NodeServices.layer), ConfigProvider.layer(ConfigProvider.fromUnknown(clones === "" ? {} : { SLOP_LOCAL_GIT_DIR: clones })) {
+  const fixture = refusedGithub({ range, refuse: true })
+  provide Layer.mergeAll(Layer.provide(graphqlClient({ token: Redacted.make("token"), sleep: () => Effect.void, onBudgetWait: () => Effect.void }), outboundVia(fixture.fetcher)), Layer.provide(github({ token: Redacted.make("token"), userAgent: "slopbot" }), outboundVia(fixture.fetcher)), systemGit, NodeServices.layer), ConfigProvider.layer(ConfigProvider.fromUnknown(clones === "" ? {} : { SLOP_LOCAL_GIT_DIR: clones })) {
     const listed = clones === "" ? undefined : try localRangeCommits()
     const reads = try readSources([candidate], target, commitLineLoader(), listed)
-    return { reads, asked: github.asked }
+    return { reads, asked: fixture.asked }
   }
 }
 
