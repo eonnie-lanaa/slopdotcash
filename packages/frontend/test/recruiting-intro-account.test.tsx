@@ -54,11 +54,11 @@ it("erases a recruiting introduction draft when the account changes", async () =
   act(() => {
     (send as HTMLElement | undefined)?.click();
   });
-  await vi.waitFor(() => expect(host.textContent).toContain("Introduction request could not be sent. Try again."));
+  await vi.waitFor(() => expect(host.textContent).toContain("The request failed with HTTP 404."));
   render("8");
   const next = host.querySelector<HTMLInputElement>('input[placeholder="Acme"]');
   expect(next?.value).toBe("");
-  expect(host.textContent).not.toContain("Introduction request could not be sent. Try again.");
+  expect(host.textContent).not.toContain("The request failed with HTTP 404.");
   await act(() => Promise.resolve(root.unmount()));
   host.remove();
   await runtime.dispose();
