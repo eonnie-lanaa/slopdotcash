@@ -18,7 +18,7 @@ import { retryOnce, useOnce } from "./hooks.ts";
 import { type Frame, type PageKind, signInPurposes } from "./pages.ts";
 import { pages } from "./registered.tsx";
 import { RegistryGate } from "./RegistryGate.tsx";
-import { type PageRuntime, signOut } from "./runtime.vibe";
+import { type PageRuntime, type SessionShown, signOut } from "./runtime.vibe";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { useAddress } from "./useAddress.ts";
 import { loginHrefFor, useSession } from "./useSession.ts";
@@ -77,25 +77,19 @@ type SignOut = "idle" | "signingOut" | "failed";
 
 export function PageAccount({ runtime }: { runtime: PageRuntime }) {
   const shown = useSession(runtime);
+  const identity = shown?.view.status === "signedIn" ? shown.view.session.githubId : "";
+  return <PageAccountForIdentity key={identity} runtime={runtime} shown={shown} />;
+}
+
+function PageAccountForIdentity({ runtime, shown }: { runtime: PageRuntime; shown: SessionShown | undefined }) {
   const address = useAddress();
   const [signing, setSigning] = useState<SignOut>("idle");
   const signingRef = useRef(false);
-  const identity = shown?.view.status === "signedIn" ? shown.view.session.githubId : "";
-  const [signingFor, setSigningFor] = useState(identity);
-  const identityRef = useRef(identity);
-  identityRef.current = identity;
-  if (signingFor !== identity) {
-    setSigningFor(identity);
-    setSigning("idle");
-    signingRef.current = false;
-  }
   const signOutNow = () => {
     if (signingRef.current) return;
-    const startedFor = identity;
     signingRef.current = true;
     setSigning("signingOut");
     void runtime.runPromiseExit(signOut()).then((exit) => {
-      if (identityRef.current !== startedFor) return;
       signingRef.current = false;
       setSigning(Exit.isSuccess(exit) ? "idle" : "failed");
     });

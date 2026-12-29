@@ -30,7 +30,7 @@ it("does not carry a failed sign-out alert to the next account", async () => {
   await vi.waitFor(() => expect(host.textContent).toContain("first"));
   const trigger = host.querySelector("button");
   act(() => {
-    trigger?.click();
+    trigger?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   });
   await vi.waitFor(() => expect(document.body.textContent).toContain("Sign out"));
   const item = [...document.querySelectorAll('[role="menuitem"]')].find((entry) => entry.textContent?.includes("Sign out"));
